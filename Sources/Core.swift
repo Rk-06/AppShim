@@ -3,9 +3,10 @@ import Darwin
 import UniformTypeIdentifiers
 
 let fm = FileManager.default
+// Keep the existing settings domain and document handler IDs across the rename.
 let managerID = "local.user.AppLauncher"
 let launcherPrefix = managerID + ".target."
-let defaultFolder = fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications/App Launcher")
+let defaultFolder = fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications/AppShim")
 let folderKey = "LauncherDirectory"
 var launcherFolder: URL {
     UserDefaults.standard.url(forKey: folderKey) ?? defaultFolder
@@ -45,9 +46,15 @@ struct Launcher: Identifiable {
     let url: URL
     let original: String
     var name: String { url.deletingPathExtension().lastPathComponent }
+    static func suggestedName(for app: URL) -> String {
+        app.deletingPathExtension().lastPathComponent + " Shim"
+    }
+
     var preference: URL {
-        fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("App Launcher/\(id).txt")
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let previous = support.appendingPathComponent("App Launcher/\(id).txt")
+        if fm.fileExists(atPath: previous.path) { return previous }
+        return support.appendingPathComponent("AppShim/\(id).txt")
     }
 
     init(_ url: URL) throws {
@@ -129,7 +136,7 @@ struct Launcher: Identifiable {
         defaults.set(destination, forKey: folderKey)
         for pair in moved { LSRegisterURL(pair.new as CFURL, true) }
         // rmdir only removes an empty directory, even if a file arrives during migration.
-        if source.lastPathComponent == "App Launcher" {
+        if ["AppShim", "App Launcher"].contains(source.lastPathComponent) {
             _ = source.withUnsafeFileSystemRepresentation { path in
                 guard let path else { return Int32(-1) }
                 return rmdir(path)
@@ -155,12 +162,12 @@ struct Launcher: Identifiable {
         try fm.createDirectory(at: contents.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: stage) }
         try fm.copyItem(at: helper, to: contents.appendingPathComponent("MacOS/Forwarder"))
-        let icon = helper.deletingLastPathComponent().appendingPathComponent("Launcher.icns")
+        let icon = helper.deletingLastPathComponent().appendingPathComponent("AppShim.icns")
         try fm.createDirectory(at: contents.appendingPathComponent("Resources"), withIntermediateDirectories: true)
-        try fm.copyItem(at: icon, to: contents.appendingPathComponent("Resources/Launcher.icns"))
+        try fm.copyItem(at: icon, to: contents.appendingPathComponent("Resources/AppShim.icns"))
         let info: [String: Any] = [
             "CFBundleIdentifier": launcherPrefix + uuid, "CFBundleName": title,
-            "CFBundleIconFile": "Launcher.icns",
+            "CFBundleIconFile": "AppShim.icns",
             "CFBundleExecutable": "Forwarder", "CFBundlePackageType": "APPL",
             "CFBundleVersion": "1", "CFBundleShortVersionString": "1.0",
             "LSMinimumSystemVersion": "13.0", "LSUIElement": true, "LauncherTarget": target.path,

@@ -1,10 +1,10 @@
-# App Launcher 設計
+# AppShim 設計
 
 ## 構成
 
 SwiftUI の NavigationSplitView に一覧と詳細を配置し、NSOpenPanel でアプリや書類を選ぶ。管理アプリに署名済みの小さな AppKit 実行ファイルを同梱する。ビルドは swiftc と codesign を使い、外部依存を持たない。
 
-生成先の初期値は ~/Applications/App Launcher/。移動先は UserDefaults の LauncherDirectory に保存する。表示名をファイル名に使い、UUID から一意のバンドルIDを作る。各 .app は Info.plist、実行ファイル、アイコンを持つ。LSUIElement で Dock への常駐を抑え、CFBundleDocumentTypes で書類の受け取りを宣言する。作業用ディレクトリで組み立て、署名成功後に移動して Launch Services に登録する。
+生成先の初期値は ~/Applications/AppShim/。移動先は UserDefaults の LauncherDirectory に保存する。表示名をファイル名に使い、UUID から一意のバンドルIDを作る。各 .app は Info.plist、実行ファイル、アイコンを持つ。LSUIElement で Dock への常駐を抑え、CFBundleDocumentTypes で書類の受け取りを宣言する。作業用ディレクトリで組み立て、署名成功後に移動して Launch Services に登録する。
 
 ## 永続化と起動
 

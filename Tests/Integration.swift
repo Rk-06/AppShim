@@ -33,7 +33,8 @@ struct Integration {
         let first = try makeReceiver("First")
         let second = try makeReceiver("Second")
         defer { NSRunningApplication.runningApplications(withBundleIdentifier: id).forEach { $0.terminate() } }
-        let helper = build.appendingPathComponent("App Launcher.app/Contents/Resources/Forwarder")
+        precondition(Launcher.suggestedName(for: URL(fileURLWithPath: "/Applications/KiCad.app")) == "KiCad Shim")
+        let helper = build.appendingPathComponent("AppShim.app/Contents/Resources/Forwarder")
         var launcher = try Launcher.create(name: "日本語 Test", target: second, helper: helper, in: folder)
         defer { try? fm.removeItem(at: launcher.preference) }
         precondition((try? Launcher.list(in: folder).first?.id) == launcher.id)
@@ -55,7 +56,7 @@ struct Integration {
         }
         let defaults = UserDefaults(suiteName: id)!
         defer { defaults.removePersistentDomain(forName: id) }
-        let destination = build.appendingPathComponent(UUID().uuidString + " 日本語/App Launcher", isDirectory: true)
+        let destination = build.appendingPathComponent(UUID().uuidString + " 日本語/AppShim", isDirectory: true)
         defer { try? fm.removeItem(at: destination.deletingLastPathComponent()) }
         try fm.createDirectory(at: destination, withIntermediateDirectories: true)
         let conflict = destination.appendingPathComponent(launcher.url.lastPathComponent)
@@ -74,7 +75,7 @@ struct Integration {
         precondition(moved.count == 1 && moved[0].id == launcher.id)
         launcher = moved[0]
         precondition(fm.fileExists(atPath: docs[0].path))
-        let finalFolder = folder.appendingPathComponent("別の場所/App Launcher", isDirectory: true)
+        let finalFolder = folder.appendingPathComponent("別の場所/AppShim", isDirectory: true)
         try Launcher.relocate(from: destination, to: finalFolder, defaults: defaults)
         precondition(!fm.fileExists(atPath: destination.path))
         let hidden = finalFolder.appendingPathComponent(".keep")
@@ -83,13 +84,22 @@ struct Integration {
         precondition(fm.fileExists(atPath: hidden.path))
         print("Empty folder cleanup PASS")
         print("Folder migration PASS")
+        func waitForExit() async throws {
+            for _ in 0..<100 {
+                if NSRunningApplication.runningApplications(withBundleIdentifier: launcher.id).isEmpty { return }
+                try await Task.sleep(nanoseconds: 100_000_000)
+            }
+            throw Problem("Shim did not exit")
+        }
         try await launch(first, files: [])
         try await waitFor(first, "ready")
         try await launcher.open(files: [])
         try await waitFor(second, "ready")
+        try await waitForExit()
         try await launcher.open(files: docs)
         try await waitFor(second, "試験 1.md")
         try await waitFor(second, "file2.md")
+        try await waitForExit()
         let log = try String(contentsOf: first.appendingPathExtension("log"), encoding: .utf8)
         precondition(log == "ready\n")
         try launcher.update(first)

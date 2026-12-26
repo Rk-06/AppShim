@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>local.user.AppLauncher</string>
-    <key>CFBundleIconFile</key><string>Launcher.icns</string>
-    <key>CFBundleName</key><string>App Launcher</string>
-    <key>CFBundleExecutable</key><string>AppLauncher</string>
+    <key>CFBundleIconFile</key><string>AppShim.icns</string>
+    <key>CFBundleName</key><string>AppShim</string>
+    <key>CFBundleExecutable</key><string>AppShim</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>

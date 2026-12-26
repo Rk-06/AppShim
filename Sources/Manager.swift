@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 @main
 struct Manager: App {
     var body: some Scene {
-        Window("App Launcher", id: "main") {
+        Window("AppShim", id: "main") {
             LibraryView()
                 .frame(minWidth: 760, minHeight: 510)
         }
@@ -47,16 +47,16 @@ struct LibraryView: View {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.directoryURL = folder.deletingLastPathComponent()
-        panel.message = "選択した場所に「App Launcher」フォルダを作成します。"
+        panel.message = "選択した場所に「AppShim」フォルダを作成します。"
         panel.prompt = "保存先を選択"
         guard panel.runModal() == .OK, let parent = panel.url else { return }
-        let destination = parent.appendingPathComponent("App Launcher", isDirectory: true)
+        let destination = parent.appendingPathComponent("AppShim", isDirectory: true)
         guard canonical(destination) != canonical(folder) else { return }
         let alert = NSAlert()
         alert.messageText = "ランチャーの保存先を変更しますか？"
         let available = fm.fileExists(atPath: folder.path)
         alert.informativeText = available
-            ? "登録済みのランチャーを次の場所に移動します。\n\(destination.path)\n\n移動元の「App Launcher」フォルダは空になったら削除します。"
+            ? "登録済みのランチャーを次の場所に移動します。\n\(destination.path)\n\n移動元の「\(folder.lastPathComponent)」フォルダは空になったら削除します。"
             : "現在の保存先が見つからないため、移動せずに次の場所を使用します。\n\(destination.path)"
         alert.addButton(withTitle: "変更")
         alert.addButton(withTitle: "キャンセル")
@@ -81,7 +81,7 @@ struct LibraryView: View {
         guard let url = chooseApp(prompt: "起動先を選択") else { return }
         do {
             try validate(url)
-            title = url.deletingPathExtension().lastPathComponent + " Launcher"
+            title = Launcher.suggestedName(for: url)
             candidate = url
         } catch { failure = error.localizedDescription }
     }
